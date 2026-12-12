@@ -1,0 +1,26 @@
+{
+  "name": "afterhours",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AfterHours — an autonomous agent with a public wallet on Base that pays for its own research with x402 and trades tokenized stocks while US markets are closed.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@9.7.0",
+  "scripts": {
+    "agent": "node --disable-warning=ExperimentalWarning packages/agent/src/cli.ts",
+    "agent:once": "pnpm agent once",
+    "agent:loop": "pnpm agent loop",
+    "test": "node --disable-warning=ExperimentalWarning --test \"packages/*/test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
+    "dev": "pnpm --filter @afterhours/web dev",
+    "build": "pnpm --filter @afterhours/web build",
+    "publish:site": "node packages/agent/src/publish-cli.ts site",
+    "publish:data": "node packages/agent/src/publish-cli.ts data"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@afterhours/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent loop, strategy, risk gate and CLI.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@afterhours/chain": "workspace:*",
+    "@afterhours/db": "workspace:*",
+    "@afterhours/x402": "workspace:*",
+    "viem": "2.58.13",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@afterhours/chain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Wallet, Builder Code suffix, tokenized-stock prices and Aerodrome swaps on Base.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "ox": "1.10.4",
+    "viem": "2.58.13"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "_comment": "SAMPLE data for dry-run only. These are not real articles; the replay getter shifts their timestamps so they always look recent.",
+  "massiveNews": {
+    "NVDA": {
+      "results": [
+        {
+          "id": "nvda-1",
+          "article_url": "https://example.com/sample/nvda-datacenter",
+          "title": "SAMPLE: NVIDIA discloses data-center orders ahead of schedule, analysts point to upside surprise",
+          "description": "Sample replay item. A filing shows NVIDIA booked large data-center orders earlier than the street modelled, which usually points to a revenue beat at the next report.",
+          "published_utc": "2026-12-11T19:40:00Z",
+          "insights": [{ "ticker": "NVDA", "sentiment": "positive", "sentiment_reasoning": "Orders booked ahead of schedule imply upside to consensus." }]
+        },
+        {
+          "id": "nvda-2",
+          "article_url": "https://example.com/sample/nvda-upgrade",
+          "title": "SAMPLE: NVIDIA raised to buy at sample broker on 'unmatched demand'",
+          "description": "Sample replay item describing an analyst upgrade after supply checks.",
+          "published_utc": "2026-12-11T18:05:00Z",
+          "insights": [{ "ticker": "NVDA", "sentiment": "positive" }]
+        }
+      ]
+    },
+    "AAPL": {
+      "results": [
+        {
+          "id": "aapl-1",
+          "article_url": "https://example.com/sample/aapl-flat",
+          "title": "SAMPLE: Apple shares little changed in quiet after-hours trading",
+          "description": "Sample replay item with no company-specific catalyst.",
+          "published_utc": "2026-12-11T19:30:00Z",
+          "insights": [{ "ticker": "AAPL", "sentiment": "neutral" }]
+        }
+      ]
+    },
+    "META": {
+      "results": [
+        {
+          "id": "meta-1",
+          "article_url": "https://example.com/sample/meta-probe",
+          "title": "SAMPLE: Regulators open review of Meta's advertising practices",
+          "description": "Sample replay item describing a regulatory review that could weigh on sentiment.",
+          "published_utc": "2026-12-11T17:50:00Z",
+          "insights": [{ "ticker": "META", "sentiment": "negative" }]
+        }
+      ]
+    },
+    "GOOGL": {
+      "results": [
+        {
+          "id": "googl-1",
+          "article_url": "https://example.com/sample/googl-cloud",
+          "title": "SAMPLE: Alphabet cloud unit lands multi-year contract with sample retailer",
+          "description": "Sample replay item describing a new cloud contract.",
+          "published_utc": "2026-12-11T16:20:00Z",
+          "insights": [{ "ticker": "GOOGL", "sentiment": "positive" }]
+        }
+      ]
+    }
+  },
+  "fdNews": {},
+  "fdEarnings": {
+    "NVDA": {
+      "earnings": [
+        {
+          "ticker": "NVDA",
+          "fiscal_year": 2027,
+          "fiscal_period": "Q3",
+          "end_date": "2026-10-25",
+          "filing_date": "2026-11-19",
+          "reporting_time": "after-close",
+          "revenue": 75000000000,
+          "revenue_estimate": 74200000000,
+          "eps": 2.11,
+          "eps_estimate": 2.02,
+          "surprise": 0.09,
+          "surprise_percentage": 4.46
+        }
+      ]
+    }
+  },
+  "openClose": {
+    "NVDA": { "ticker": "NVDA", "close": 125.9, "afterHours": 126.1 },
+    "AAPL": { "ticker": "AAPL", "close": 339.65, "afterHours": 339.7 },
+    "META": { "ticker": "META", "close": 677.65, "afterHours": 677.9 },
+    "GOOGL": { "ticker": "GOOGL", "close": 266.65, "afterHours": 266.7 }
+  }
+}

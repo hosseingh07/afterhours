@@ -1,0 +1,14 @@
+{
+  "name": "@afterhours/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Append-only event log (SQLite) and the public snapshot contract.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./snapshot": "./src/snapshot.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}
