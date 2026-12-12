@@ -73,8 +73,6 @@ export const UNIVERSE: readonly StockToken[] = [
   },
 ];
 
-export const BUILDER_CODE_API = "https://api.base.dev/v1/agents/builder-codes";
-
 export function explorerTx(hash: string): string {
   return `https://basescan.org/tx/${hash}`;
 }

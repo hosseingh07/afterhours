@@ -65,6 +65,7 @@ pnpm agent terms            # read-only: shows what each paid data source costs
 | Variable | Meaning | Default |
 |---|---|---|
 | `AGENT_PRIVATE_KEY` | Wallet key (plain EOA on Base). Keep only a small balance in it. | none |
+| `BUILDER_CODE` | The project's Builder Code from https://www.base.dev (register there, copy the code). Required to go live. The agent uses only this code and never requests another one: it is appended to every approval and swap, and sent with every x402 payment. | none |
 | `DRY_RUN` | `false` to go live. Without a key the agent stays in dry-run whatever this says. | `true` |
 | `KILL_SWITCH` | `true` stops every payment and transaction. | `false` |
 | `REPLAY_FILE` | Dry-run only: sample data instead of paid endpoints. | sample fixture |
@@ -105,7 +106,7 @@ pnpm dev                   # dashboard at http://localhost:5173
 
 Live mode, in order:
 
-1. Put `AGENT_PRIVATE_KEY` in `.env` (never in chat, code or commits), set `DRY_RUN=false`, remove `REPLAY_FILE`.
+1. Put `AGENT_PRIVATE_KEY` in `.env` (never in chat, code or commits), set `DRY_RUN=false`, remove `REPLAY_FILE`, and put the project's `BUILDER_CODE` in `.env` as well (the agent refuses to go live without it).
 2. `pnpm agent wallet` shows the address. Fund it on Base with a small amount of USDC (trades + research) and a little ETH (gas).
 3. `pnpm agent verify-chain` must print *All on-chain checks passed*.
 4. `pnpm agent once` for the first live cycle. Check the dashboard feed.
@@ -159,9 +160,10 @@ Import the repository and deploy with the detected Vite settings. Vercel builds 
 | Swap calldata | Simulated against the real SwapRouter02 for every token, both directions; the router decodes it, finds the pool, runs the swap math and stops only at the token transfer |
 | Function selectors | Pinned in tests against the router's deployed bytecode and the 4byte database |
 | Builder Code suffix | Test decodes a signed transaction offline and checks the suffix follows the calldata |
+| Builder Code on payments | Test captures the payment payload sent to a paid endpoint, checks it carries the code, and feeds it to the facilitator-side builder-code extension of the official SDK: the resulting suffix decodes to the code |
 | x402 payment | Tests against a local x402 v2 server with the official SDK: sign, retry, settle, budget refusal before signing, refusal of other networks/assets/schemes |
 | Paid endpoints | `pnpm agent terms` shows live 402 prices: Massive $0.01, Financial Datasets $0.02 |
-| Risk gate, P&L, market clock, calendar, budget windows | 70 unit tests |
+| Risk gate, P&L, market clock, calendar, budget windows | 71 unit tests |
 | Publishing | Test against a local bare remote |
 
 A real payment and a real swap can only be proven with funds. After the first live cycle they are on the dashboard feed with transaction hashes.
@@ -171,7 +173,7 @@ A real payment and a real swap can only be proven with funds. After the first li
 - **Vite + React** instead of Next.js: the dashboard is plain static files, which is what GitHub Pages serves. There is no server, so the kill switch is the CLI, an environment flag or a file (`data/KILL`), not an admin route.
 - **Mainnet only.** Tokenized stocks and the paid data sources exist on Base mainnet. Dry-run covers the no-funds case.
 - **Plain wallet** (viem) rather than a hosted wallet: fewer moving parts and the key never leaves the machine.
-- **x402 payments do not carry the Builder Code suffix**: the facilitator submits them. Approvals and swaps do.
+- **The Builder Code comes from `.env` only.** The agent never asks Base for a code on its own. Approvals and swaps carry it as an ERC-8021 calldata suffix. An x402 payment is signed and sent by the facilitator, so there the agent sends the code in the payment payload (x402 builder-code extension) and the facilitator stamps it on the settlement transaction next to its own code.
 - **The router has no deadline parameter.** A delayed swap can only fill inside the slippage band and can never spend more than the exact input.
 
 ## Tests

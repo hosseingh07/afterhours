@@ -20,7 +20,7 @@ Research is the agent's running cost, and x402 lets it pay per request, from its
 
 **How Base is used**
 
-Payments and trades settle on Base mainnet in USDC. Trades carry the ERC-8021 Builder Code suffix. Tokenized stocks (NVDAc, AAPLc, METAc, GOOGLc) are the traded universe, priced against their Chainlink NAV feeds.
+Payments and trades settle on Base mainnet in USDC. Every approval and swap carries the ERC-8021 Builder Code suffix. Every x402 payment carries the same Builder Code through the x402 builder-code extension, so the facilitator stamps it on the settlement transaction. Tokenized stocks (NVDAc, AAPLc, METAc, GOOGLc) are the traded universe, priced against their Chainlink NAV feeds.
 
 **Links**
 
@@ -33,7 +33,7 @@ Payments and trades settle on Base mainnet in USDC. Trades carry the ERC-8021 Bu
 **What is verified**
 
 - Every pinned address and the swap calldata are checked against the chain by `pnpm agent verify-chain` (read-only).
-- 70 automated tests cover the risk gate, decision validation, slippage, budget refusal before signing, P&L, the market calendar and publishing.
+- 71 automated tests cover the risk gate, decision validation, slippage, budget refusal before signing, the Builder Code on payments and swaps, P&L, the market calendar and publishing.
 - Live payments and trades are on the dashboard feed with transaction hashes.
 
 **What is not claimed**

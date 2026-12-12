@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Address } from "viem";
-import { createClients, fetchBuilderCode, readNativeBalance, readUsdcBalance, verifyChain } from "@afterhours/chain";
+import { createClients, readNativeBalance, readUsdcBalance, verifyChain } from "@afterhours/chain";
 import { deriveState } from "@afterhours/db";
 import { probePaymentTerms } from "@afterhours/x402";
 import { AGENT_VERSION, ConfigError, loadConfig, loadEnvFile, type Config } from "./config.ts";
@@ -113,13 +113,13 @@ async function main(): Promise<void> {
           console.log("No wallet configured. Set AGENT_PRIVATE_KEY in .env (see .env.example).");
           return;
         }
-        const builderCode = runtime.builderCode ?? (await fetchBuilderCode(address));
+        const builderCode = runtime.builderCode;
         const [usdc, native] = await Promise.all([
           readUsdcBalance(runtime.clients.publicClient, address),
           readNativeBalance(runtime.clients.publicClient, address),
         ]);
         console.log(`Wallet        ${address}`);
-        console.log(`Builder Code  ${builderCode}`);
+        console.log(`Builder Code  ${builderCode ?? "none (set BUILDER_CODE in .env)"}`);
         console.log(`Mode          ${config.dryRun ? "dry-run (set DRY_RUN=false to go live)" : "LIVE on Base mainnet"}`);
         console.log(`USDC          $${usdc.usd.toFixed(6)}  trades + x402 research`);
         console.log(`ETH           ${native.eth.toFixed(6)}  gas (at least ${MIN_ETH_FOR_GAS} needed)`);

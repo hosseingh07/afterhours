@@ -146,6 +146,10 @@ export function loadConfig(env: Env = process.env, root: string = REPO_ROOT): Co
 
   const builderCode = optional("BUILDER_CODE");
   if (builderCode && !/^bc_[a-z0-9]+$/i.test(builderCode)) problems.push("BUILDER_CODE must look like bc_xxxxxxxx");
+  // Going live without one would send unattributed transactions, and the agent must never pick a code on its own.
+  if (!dryRun && !builderCode) {
+    problems.push("BUILDER_CODE is required in live mode: register the project at https://www.base.dev and copy its Builder Code here");
+  }
 
   const providerRaw = str("LLM_PROVIDER", "auto").toLowerCase();
   const apiKey = optional("LLM_API_KEY");

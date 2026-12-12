@@ -6,6 +6,7 @@ import { base } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
 import type { ChainPublicClient, ChainWalletClient } from "@afterhours/chain";
 import { USDC, WETH } from "@afterhours/chain";
+import { BuilderCodeFacilitatorExtension, parseBuilderCodeSuffixFromCalldata } from "@x402/extensions/builder-code";
 import { BASE_NETWORK, BudgetExceededError, UnsupportedPaymentError, createPaidFetcher, probePaymentTerms } from "../src/index.ts";
 
 const PAY_TO = `0x${"11".repeat(20)}`;
@@ -99,6 +100,42 @@ test("a 402 is paid, retried with a signature, and the settlement is reported", 
     assert.equal(typeof server.requests[1]!["payment-signature"], "string");
   } finally {
     await server.close();
+  }
+});
+
+test("the Builder Code rides in every payment payload and reaches the settlement suffix", async () => {
+  const server = await startServer({ amount: "10000" });
+  try {
+    const { walletClient, publicClient } = signer();
+    const fetchPay = createPaidFetcher({ walletClient, publicClient, maxPerRequestUnits: 50_000n, remainingBudgetUnits: () => 50_000n, builderCode: "bc_testcode" });
+    await fetchPay(server.url);
+    const wire = JSON.parse(Buffer.from(String(server.requests[1]!["payment-signature"]), "base64").toString("utf8")) as {
+      extensions?: Record<string, { info?: unknown }>;
+    };
+    assert.deepEqual(wire.extensions?.["builder-code"]?.info, { s: ["bc_testcode"] });
+
+    // The facilitator signs and sends the settlement transaction, so the payload is the only road to its calldata.
+    // The live facilitator runs this same extension: it stamps its own code ("w") on every payment today.
+    const suffix = new BuilderCodeFacilitatorExtension({ builderCode: "cdp_facil1" }).buildDataSuffix({
+      paymentPayload: wire as never,
+      paymentRequirements: { extra: { name: "USD Coin", version: "2" } } as never,
+    })!;
+    assert.ok(suffix.endsWith("80218021802180218021802180218021"), suffix);
+    assert.deepEqual(parseBuilderCodeSuffixFromCalldata(`0xe3ee160e${"00".repeat(64)}${suffix}`), { w: "cdp_facil1", s: ["bc_testcode"] });
+  } finally {
+    await server.close();
+  }
+
+  // Without a configured code nothing is claimed.
+  const plain = await startServer({ amount: "10000" });
+  try {
+    const { walletClient, publicClient } = signer();
+    const fetchPay = createPaidFetcher({ walletClient, publicClient, maxPerRequestUnits: 50_000n, remainingBudgetUnits: () => 50_000n });
+    await fetchPay(plain.url);
+    const wire = JSON.parse(Buffer.from(String(plain.requests[1]!["payment-signature"]), "base64").toString("utf8")) as { extensions?: unknown };
+    assert.equal(wire.extensions, undefined);
+  } finally {
+    await plain.close();
   }
 });
 

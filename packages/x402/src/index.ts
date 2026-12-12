@@ -1,6 +1,7 @@
 import { decodePaymentResponseHeader, wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import type { PaymentRequirements } from "@x402/fetch";
 import { ExactEvmScheme, toClientEvmSigner } from "@x402/evm";
+import { BuilderCodeClientExtension } from "@x402/extensions/builder-code";
 import type { ChainPublicClient, ChainWalletClient } from "@afterhours/chain";
 import { USDC } from "@afterhours/chain";
 import type { Address } from "viem";
@@ -51,6 +52,8 @@ export interface PaidFetcherOptions {
   maxPerRequestUnits: bigint;
   /** How much is left of the agent's payment budget right now. Queried before every payment. */
   remainingBudgetUnits: () => bigint;
+  /** The project's Builder Code, from `.env`. It is sent with every payment. */
+  builderCode?: string;
   network?: string;
   asset?: Address;
 }
@@ -112,6 +115,9 @@ export function createPaidFetcher(options: PaidFetcherOptions): PaidFetch {
     .register(network, new ExactEvmScheme(signer))
     // The selector above is the single place that decides what may be paid.
     .setSpendControls(false);
+  // A payment transaction is signed and sent by the facilitator, so the code cannot be appended here.
+  // The x402 builder-code extension carries it in the payment payload and the facilitator stamps it on the settlement.
+  if (options.builderCode) client.registerExtension(new BuilderCodeClientExtension(options.builderCode));
   const fetchWithPayment = wrapFetchWithPayment(globalThis.fetch, client);
 
   return async (url: string, init: RequestInit = {}) => {

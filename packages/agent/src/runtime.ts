@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { builderDataSuffix, createClients, fetchBuilderCode, type Clients } from "@afterhours/chain";
+import { builderDataSuffix, createClients, type Clients } from "@afterhours/chain";
 import { deriveState, Store } from "@afterhours/db";
 import { createPaidFetcher } from "@afterhours/x402";
 import { createOpenAiAnalyzer, createX402Analyzer, type Analyzer } from "./analyzer.ts";
@@ -35,19 +35,15 @@ export async function createRuntime(config: Config, options: { store?: Store } =
   // The address is public information and safe to derive in any mode.
   const walletAddress = config.privateKey ? privateKeyToAccount(config.privateKey).address : null;
 
-  let builderCode: string | null = null;
-  if (walletAddress && (config.builderCode ?? store.setting<string>("builderCode"))) {
-    builderCode = config.builderCode ?? store.setting<string>("builderCode");
-  }
+  // The code comes from .env and nowhere else: the agent never requests or stores one of its own.
+  const builderCode: string | null = walletAddress ? config.builderCode : null;
 
   let dataSuffix: Hex | null = null;
   let clients: Clients = createClients({ rpcUrl: config.rpcUrl });
   let getter: Getter | null = null;
 
   if (!config.dryRun && config.privateKey) {
-    // Two independent network calls: failing fast here is better than trading without attribution.
-    builderCode ??= await fetchBuilderCode(walletAddress!);
-    store.setSetting("builderCode", builderCode);
+    if (!builderCode) throw new Error("BUILDER_CODE is required to go live (loadConfig should have caught this)");
     dataSuffix = builderDataSuffix(builderCode);
     clients = createClients({ rpcUrl: config.rpcUrl, privateKey: config.privateKey, dataSuffix });
     if (!clients.walletClient) throw new Error("wallet client could not be created");
@@ -58,6 +54,8 @@ export async function createRuntime(config: Config, options: { store?: Store } =
       publicClient: clients.publicClient,
       maxPerRequestUnits: BigInt(Math.round(config.limits.maxX402PerRequestUsd * 1e6)),
       remainingBudgetUnits: () => BigInt(Math.round(budgetLeftUsd() * 1e6)),
+      // Trades get the code as a calldata suffix; payments get it through the payload, since the facilitator signs those.
+      builderCode,
     });
   } else if (config.replayFile) {
     getter = createReplayGetter(config.replayFile, () => config.clockOverride ?? new Date());
