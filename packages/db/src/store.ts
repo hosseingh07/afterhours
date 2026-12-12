@@ -54,7 +54,7 @@ export class Store {
     const ts = now.toISOString();
     const result = this.db
       .prepare("INSERT INTO events (ts, type, payload, tx_hash) VALUES (?, ?, ?, ?)")
-      .run(ts, type, JSON.stringify(payload), txHash);
+      .run(ts, type, toJson(payload), txHash);
     return { id: Number(result.lastInsertRowid), ts, type, payload, tx_hash: txHash };
   }
 
@@ -118,12 +118,17 @@ export class Store {
   }
 
   setSetting(key: string, value: unknown): void {
-    this.db.prepare("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(key, JSON.stringify(value));
+    this.db.prepare("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(key, toJson(value));
   }
 
   close(): void {
     this.db.close();
   }
+}
+
+/** Base-unit amounts are BigInts in memory; they are written as decimal strings so no event is lost to one. */
+function toJson(value: unknown): string {
+  return JSON.stringify(value, (_key, part) => (typeof part === "bigint" ? part.toString() : part));
 }
 
 function safeParse(text: string): Record<string, unknown> {

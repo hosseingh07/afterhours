@@ -156,6 +156,42 @@ test("a dry-run cycle: research, decisions, risk gate, simulated trade, snapshot
   }
 });
 
+test("a paid result is cached, so the next cycle does not pay again for the same source", async () => {
+  const { config, store, cleanup } = setup();
+  try {
+    let paid = 0;
+    const base = replay(config, config.replayFile!);
+    // Replay data, but answered the way the live paid fetcher answers: with a settled payment attached.
+    const getter: Getter = async (url, init) => {
+      const result = await base(url, init);
+      if (!result.response.ok) return result;
+      paid += 1;
+      const payment: PaymentRecord = {
+        url,
+        serviceName: "agent.massive.com",
+        network: "eip155:8453",
+        amountUnits: "10000",
+        amountUsdc: 0.01,
+        txHash: `0x${paid.toString(16).padStart(64, "0")}`,
+        latencyMs: 12,
+      };
+      return { response: result.response, payment };
+    };
+    const first = await runCycle(deps(config, store, fakeClients(prices()), getter));
+    assert.equal(first.summary.errors, 0);
+    assert.ok(first.summary.payments > 0);
+    assert.ok(Math.abs(deriveState(store.list()).x402Last24hUsd - first.summary.spentUsdc) < 1e-9);
+
+    const paidAfterFirst = paid;
+    const second = await runCycle(deps(config, store, fakeClients(prices()), getter));
+    assert.equal(second.summary.errors, 0);
+    assert.equal(paid, paidAfterFirst);
+    assert.equal(second.summary.payments, 0);
+  } finally {
+    cleanup();
+  }
+});
+
 test("a drop through the stop loss closes the position on the next cycle", async () => {
   const { config, store, cleanup } = setup();
   try {
@@ -205,10 +241,11 @@ test("research pauses once the rolling x402 budget is spent", async () => {
     let requests = 0;
     const counting: Getter = async (url) => {
       requests += 1;
-      const payment: PaymentRecord = { url, serviceName: "Fake", network: "eip155:8453", amountUnits: 20_000n, amountUsdc: 0.02, txHash: `0x${"ab".repeat(32)}`, latencyMs: 1 };
+      const payment: PaymentRecord = { url, serviceName: "Fake", network: "eip155:8453", amountUnits: "20000", amountUsdc: 0.02, txHash: `0x${"ab".repeat(32)}`, latencyMs: 1 };
       return { response: new Response(JSON.stringify({ results: [], news: [], earnings: [] }), { status: 200 }), payment };
     };
     const first = await runCycle(deps(config, store, fakeClients(prices()), counting));
+    assert.equal(first.summary.errors, 0);
     assert.equal(first.summary.payments, 2); // $0.04 reached after two $0.02 requests
     assert.ok(Math.abs(first.summary.spentUsdc - 0.04) < 1e-9);
     assert.equal(requests, 2);

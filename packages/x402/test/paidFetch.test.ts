@@ -93,7 +93,7 @@ test("a 402 is paid, retried with a signature, and the settlement is reported", 
     assert.equal(((await response.json()) as { data: string }).data, "paid");
     assert.equal(payment?.txHash, TX);
     assert.equal(payment?.amountUsdc, 0.01);
-    assert.equal(payment?.amountUnits, 10_000n);
+    assert.equal(payment?.amountUnits, "10000");
     assert.equal(payment?.network, BASE_NETWORK);
     assert.equal(server.requests.length, 2);
     assert.equal(typeof server.requests[1]!["payment-signature"], "string");

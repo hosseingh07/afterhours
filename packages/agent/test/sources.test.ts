@@ -85,7 +85,7 @@ test("sources.* pay through the getter and return the payment for the log", asyn
     calls.push(url);
     return {
       response: new Response(JSON.stringify(url.includes("massive") ? { results: [{ id: "1", title: "t", published_utc: "2026-12-12T00:00:00Z", insights: [{ ticker: "NVDA" }] }] } : { earnings: [{ ticker: "NVDA", eps: 1 }], news: [] }), { status: 200 }),
-      payment: { url, serviceName: "Fake", network: "eip155:8453", amountUnits: 10_000n, amountUsdc: 0.01, txHash: "0xt", latencyMs: 2 },
+      payment: { url, serviceName: "Fake", network: "eip155:8453", amountUnits: "10000", amountUsdc: 0.01, txHash: "0xt", latencyMs: 2 },
     };
   };
   const news = await sources.massiveNews(get, "NVDA");

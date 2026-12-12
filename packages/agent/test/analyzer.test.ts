@@ -157,7 +157,7 @@ test("a model that keeps failing makes the analyzer throw, so the caller can fal
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as { port: number };
   try {
-    const analyzer = createOpenAiAnalyzer({ baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: "k", model: "m" });
+    const analyzer = createOpenAiAnalyzer({ baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: "k", model: "m", retryDelaysMs: [0, 0, 0] });
     await assert.rejects(analyzer.analyze(context), /HTTP 500/);
   } finally {
     server.close();

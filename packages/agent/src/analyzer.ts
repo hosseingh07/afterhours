@@ -145,11 +145,13 @@ async function chatOnce(url: string, headers: Record<string, string>, model: str
   return typeof content === "string" ? content : JSON.stringify(content ?? "");
 }
 
-const RETRY_DELAYS_MS = [1500, 4000];
+/** Free tiers answer 429 under load; the last wait is long enough for the overload to pass. */
+const RETRY_DELAYS_MS = [1500, 4000, 15_000];
 
 /** Any OpenAI-compatible chat endpoint (Z.ai, OpenRouter, local models...). */
-export function createOpenAiAnalyzer(options: { baseUrl: string; apiKey: string; model: string; name?: string }): Analyzer {
+export function createOpenAiAnalyzer(options: { baseUrl: string; apiKey: string; model: string; name?: string; retryDelaysMs?: number[] }): Analyzer {
   const url = `${options.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+  const retryDelays = options.retryDelaysMs ?? RETRY_DELAYS_MS;
   return {
     name: options.name ?? options.model,
     async analyze(context) {
@@ -160,7 +162,7 @@ export function createOpenAiAnalyzer(options: { baseUrl: string; apiKey: string;
       ];
       let lastError: unknown = null;
       let jsonMode = true;
-      for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+      for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
         try {
           const text = await chatOnce(url, { authorization: `Bearer ${options.apiKey}` }, options.model, messages, jsonMode);
           return parseDecision(extractJson(text), context.ticker);
@@ -168,7 +170,7 @@ export function createOpenAiAnalyzer(options: { baseUrl: string; apiKey: string;
           lastError = error;
           const status = (error as { status?: number }).status;
           if (status === 400 && jsonMode) jsonMode = false; // endpoint without JSON mode: retry plain
-          if (attempt < RETRY_DELAYS_MS.length) await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+          if (attempt < retryDelays.length) await new Promise((r) => setTimeout(r, retryDelays[attempt]));
         }
       }
       throw lastError instanceof Error ? lastError : new Error(String(lastError));

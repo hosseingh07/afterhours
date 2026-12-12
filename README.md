@@ -160,7 +160,7 @@ Import the repository with Framework Preset *Other*, no build command, Output Di
 | Builder Code suffix | Test decodes a signed transaction offline and checks the suffix follows the calldata |
 | x402 payment | Tests against a local x402 v2 server with the official SDK: sign, retry, settle, budget refusal before signing, refusal of other networks/assets/schemes |
 | Paid endpoints | `pnpm agent terms` shows live 402 prices: Massive $0.01, Financial Datasets $0.02 |
-| Risk gate, P&L, market clock, calendar, budget windows | 68 unit tests |
+| Risk gate, P&L, market clock, calendar, budget windows | 69 unit tests |
 | Publishing | Test against a local bare remote |
 
 A real payment and a real swap can only be proven with funds. After the first live cycle they are on the dashboard feed with transaction hashes.

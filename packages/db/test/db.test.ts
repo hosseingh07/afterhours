@@ -109,13 +109,19 @@ test("Store appends, reads back and remembers seen items", () => {
     store.setSetting("ref", { close: 125.9 });
     assert.deepEqual(store.setting("ref"), { close: 125.9 });
     assert.equal(store.setting("missing"), null);
+
+    // A BigInt (base units) is stored as a decimal string instead of throwing, so no paid result is lost.
+    store.setSetting("paid", { amountUnits: 10_000n });
+    assert.deepEqual(store.setting("paid"), { amountUnits: "10000" });
+    store.append("payment", { amountUsdc: 0.01, amountUnits: 10_000n }, "0xbig");
+    assert.deepEqual(store.list({ types: ["payment"] })[1]!.payload, { amountUsdc: 0.01, amountUnits: "10000" });
     assert.throws(() => store.append("bogus" as EventType), /Unknown event type/);
     store.close();
 
     // Reopening the same file keeps the log and continues the ids.
     const again = new Store(file);
-    assert.equal(again.count(), 3);
-    assert.equal(again.append("cycle").id, 4);
+    assert.equal(again.count(), 4);
+    assert.equal(again.append("cycle").id, 5);
     again.close();
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

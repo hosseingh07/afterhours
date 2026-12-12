@@ -11,7 +11,8 @@ export interface PaymentRecord {
   url: string;
   serviceName: string;
   network: string;
-  amountUnits: bigint;
+  /** USDC base units as a decimal string, so the record survives being stored as JSON. */
+  amountUnits: string;
   amountUsdc: number;
   txHash: string | null;
   latencyMs: number;
@@ -152,7 +153,7 @@ export function createPaidFetcher(options: PaidFetcherOptions): PaidFetch {
         url,
         serviceName: response.headers.get("x-payment-service") ?? hostOf(url),
         network: selected.network,
-        amountUnits,
+        amountUnits: amountUnits.toString(),
         amountUsdc: toUsdc(amountUnits),
         txHash: settled.transaction,
         latencyMs,

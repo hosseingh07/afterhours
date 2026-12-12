@@ -33,7 +33,7 @@ Payments and trades settle on Base mainnet in USDC. Trades carry the ERC-8021 Bu
 **What is verified**
 
 - Every pinned address and the swap calldata are checked against the chain by `pnpm agent verify-chain` (read-only).
-- 68 automated tests cover the risk gate, decision validation, slippage, budget refusal before signing, P&L, the market calendar and publishing.
+- 69 automated tests cover the risk gate, decision validation, slippage, budget refusal before signing, P&L, the market calendar and publishing.
 - Live payments and trades are on the dashboard feed with transaction hashes.
 
 **What is not claimed**
