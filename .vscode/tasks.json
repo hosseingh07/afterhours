@@ -1,0 +1,20 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "AfterHours: run live agent",
+			"type": "shell",
+			"command": "node",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"args": [
+				"--disable-warning=ExperimentalWarning",
+				"packages/agent/src/cli.ts",
+				"loop"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}
