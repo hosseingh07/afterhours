@@ -25,7 +25,7 @@ Payments and trades settle on Base mainnet in USDC. Trades carry the ERC-8021 Bu
 **Links**
 
 - Repository: https://github.com/hosseingh07/afterhours
-- Dashboard: https://hosseingh07.github.io/afterhours/
+- Dashboard: https://afterhours-xi-ashy.vercel.app (mirror: https://hosseingh07.github.io/afterhours/)
 - Demo video: [link]
 - Agent wallet: 0x5C27e7784f4A28B9D482cB00f85D5d5bC2C9c79d
 - Builder Code: bc_p08lehtc

@@ -7,7 +7,7 @@ The reasoning model never signs or sends anything. It only returns one structure
 > Experimental autonomous agent. Not investment advice. Small amounts. Results may be losses.
 > Coinbase Tokenized Stocks are not available to US persons, and some DEX frontends geo-restrict.
 
-**Live:** dashboard <https://hosseingh07.github.io/afterhours/> · agent wallet [`0x5C27e7784f4A28B9D482cB00f85D5d5bC2C9c79d`](https://basescan.org/address/0x5C27e7784f4A28B9D482cB00f85D5d5bC2C9c79d) on Base
+**Live:** dashboard <https://afterhours-xi-ashy.vercel.app> (mirror: <https://hosseingh07.github.io/afterhours/>) · agent wallet [`0x5C27e7784f4A28B9D482cB00f85D5d5bC2C9c79d`](https://basescan.org/address/0x5C27e7784f4A28B9D482cB00f85D5d5bC2C9c79d) on Base
 
 ## How one cycle works
 
@@ -146,9 +146,9 @@ git config user.email "<github noreply email>"
 
 `.env`, `data/` and `node_modules/` are git-ignored. `git status` before the first push should not list `.env`.
 
-**Vercel (alternative host)**
+**Vercel (the live host)**
 
-Import the repository with Framework Preset *Other*, no build command, Output Directory `./`, and set the **Production Branch** to `gh-pages`. The `gh-pages` branch already contains the built site, so every data push redeploys it. Run `pnpm publish:site` once from your machine first.
+Import the repository and deploy with the detected Vite settings. Vercel builds the dashboard from `main` and rebuilds only when `main` changes. The agent's data pushes do not trigger deployments: `vercel.json` proxies `/data/*` to the raw snapshot on the `gh-pages` branch, so every poll on the site reads the file the agent pushed last. Run `pnpm publish:site` once from your machine first and keep `PUBLISH_MODE=git` on.
 
 ## What is verified, and how
 
