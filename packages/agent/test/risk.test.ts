@@ -49,6 +49,14 @@ test("a clean entry passes every check", () => {
   assert.ok(verdict.checks.every((c) => c.ok));
 });
 
+test("US equity market hours do not block Base entries or bypass risk limits", () => {
+  const openMarket = { ...baseline, usEquitiesOpen: true };
+  assert.equal(evaluateRisk(openMarket).ok, true);
+  const blocked = evaluateRisk({ ...openMarket, confidence: 0.69 });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.rule, "min_confidence");
+});
+
 test("each limit blocks exactly when it is breached", () => {
   const blocked = (patch: Partial<RiskInput>, market: Partial<RiskInput["market"]> = {}) => {
     const verdict = evaluateRisk({ ...baseline, ...patch, market: { ...baseline.market, ...market } });
@@ -57,7 +65,6 @@ test("each limit blocks exactly when it is breached", () => {
   };
 
   assert.equal(blocked({ killed: true }).rule, "kill_switch");
-  assert.equal(blocked({ usEquitiesOpen: true }).rule, "us_market_open");
   assert.equal(blocked({ ticker: "TSLAc" }).rule, "ticker_not_whitelisted");
   assert.equal(blocked({ direction: "none" }).rule, "direction");
   assert.equal(blocked({ confidence: 0.69 }).rule, "min_confidence");

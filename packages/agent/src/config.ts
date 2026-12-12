@@ -27,7 +27,7 @@ export interface Limits {
   maxPositions: number;
   /** NAV feeds freeze overnight and on weekends; older than this is treated as unusable. */
   navMaxStaleHours: number;
-  /** Close every position this many minutes before the next US regular open. */
+  /** Optional exit before the next US regular open; 0 disables this rule for 24/7 trading. */
   closeBeforeOpenMinutes: number;
 }
 
@@ -189,7 +189,7 @@ export function loadConfig(env: Env = process.env, root: string = REPO_ROOT): Co
     dailyLossLimitUsd: num("DAILY_LOSS_LIMIT_USD", 5, { min: 0 }),
     maxPositions: int("MAX_POSITIONS", 2, { min: 0, max: 16 }),
     navMaxStaleHours: num("NAV_MAX_STALE_HOURS", 96, { min: 1, max: 400 }),
-    closeBeforeOpenMinutes: num("CLOSE_BEFORE_OPEN_MINUTES", 30, { min: 0, max: 600 }),
+    closeBeforeOpenMinutes: num("CLOSE_BEFORE_OPEN_MINUTES", 0, { min: 0, max: 600 }),
   };
   if (limits.minTradeUsd > limits.maxTradeUsd) problems.push("MIN_TRADE_USD cannot be larger than MAX_TRADE_USD");
 

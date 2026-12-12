@@ -265,7 +265,7 @@ export async function runCycle(deps: CycleDeps, options: CycleOptions = {}): Pro
     }
   }
 
-  // ── 3. Research (paid, only while US equities are closed) ─────────────────
+  // ── 3. Research (paid, available 24/7 on Base) ────────────────────────────
   const budgetLeftUsd = (): number => Math.max(0, limits.maxX402DailyUsd - state.x402Last24hUsd - spent);
   const paid: Getter | null = deps.getter
     ? async (url, init) => {
@@ -424,7 +424,7 @@ export async function runCycle(deps: CycleDeps, options: CycleOptions = {}): Pro
     }
   };
 
-  const wantResearch = options.research !== false && !killed && !clock.regularOpen && clock.session !== "pre-market";
+  const wantResearch = options.research !== false && !killed;
   if (wantResearch) {
     if (!paid) {
       store.append("system", { message: "no data source: set a wallet (live) or REPLAY_FILE (dry-run) to enable research" });

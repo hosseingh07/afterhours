@@ -3,7 +3,7 @@
 > Audience: an AI coding assistant. Read everything before writing code. Where this file says VERIFY, check the official docs first and do not guess addresses, APIs or parameters.
 
 ## 1. One-line pitch
-AfterHours is an autonomous agent with a public wallet on Base. It **pays for its own research via x402 micropayments**, **trades Coinbase Tokenized Stocks (B20 tokens) while US markets are closed**, and **publishes every payment, decision and trade** on a live public dashboard and leaderboard. Every transaction carries a **Builder Code** (ERC-8021).
+AfterHours is an autonomous agent with a public wallet on Base. It **pays for its own research via x402 micropayments**, **trades Coinbase Tokenized Stocks (B20 tokens) 24/7, including while US markets are closed**, and **publishes every payment, decision and trade** on a live public dashboard and leaderboard. Every transaction carries a **Builder Code** (ERC-8021).
 
 ## 2. Why this project (context for decisions)
 Target audience: the Base team (https://www.base.org/builders). Their stated focus areas include stablecoin payments, tokenized stocks / RWA, lending and yield, agent commerce with x402, and token launchpads. They run a "Stocks Maxxing Season" quest (build tokenized-stock products, build in public). Builder Grants Season 3 is "coming soon" (up to $5,000 per team). Builder Codes are the first step toward a grant.
@@ -75,9 +75,9 @@ export const DATA_SUFFIX = Attribution.toDataSuffix({ codes: ["YOUR-BUILDER-CODE
 
 ## 6. Strategy v0 (keep it simple and explainable)
 - Universe: 4–6 tokenized stocks with enough liquidity. Initially the first batch: NVDAc, AAPLc, METAc, GOOGLc. VERIFY which are live and their liquidity.
-- Trigger: earnings or news released while US equity markets are closed.
+- Trigger: fresh earnings or news at any time, including while US equity markets are closed. Regular US trading, pre-market, weekends and holidays must not block research or entries on Base.
 - Signal: an LLM call summarizes the event into `{ticker, direction, confidence 0-1, rationale}`; trade only if confidence >= threshold AND the DEX price has not already moved more than X% (avoid chasing).
-- Exit: time-based (e.g. close before US market open) or stop-loss.
+- Exit: maximum holding time, take profit or stop-loss. Closing before the US market opens is optional and disabled by default.
 - Every decision (including "no trade") is logged with its rationale and which paid sources were used. The reasoning log is a core feature.
 
 ## 7. Risk limits (enforced in code, not in the prompt)

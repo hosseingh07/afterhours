@@ -27,7 +27,7 @@ const prices = (): Prices => ({
 type ReadArgs = { address: string; functionName: string; args?: readonly unknown[] };
 
 /** Answers exactly the contract reads the agent makes, with prices it reads live from `book`. */
-function fakeClients(book: Prices): Clients {
+function fakeClients(book: Prices, now: Date = new Date()): Clients {
   const byToken = new Map(UNIVERSE.map((s) => [s.address.toLowerCase(), s]));
   const byFeed = new Map(UNIVERSE.map((s) => [s.navFeed.toLowerCase(), s]));
   const byPool = new Map(UNIVERSE.map((s, i) => [poolOf(i), s]));
@@ -40,7 +40,7 @@ function fakeClients(book: Prices): Clients {
       case "decimals":
         return 8;
       case "latestRoundData":
-        return [1n, BigInt(Math.round(px!.nav * 1e8)), 1n, BigInt(Math.floor(Date.now() / 1000) - 3600), 1n];
+        return [1n, BigInt(Math.round(px!.nav * 1e8)), 1n, BigInt(Math.floor(now.getTime() / 1000) - 3600), 1n];
       case "getPool": {
         const token = (args.args as unknown[]).map((a) => String(a).toLowerCase()).find((a) => byToken.has(a));
         const index = UNIVERSE.findIndex((s) => s.address.toLowerCase() === token);
@@ -260,22 +260,86 @@ test("research pauses once the rolling x402 budget is spent", async () => {
   }
 });
 
-test("no research happens while US equities are trading", async () => {
-  const { config, store, cleanup } = setup({ CLOCK_OVERRIDE: "2026-12-15T17:00:00Z" }); // Tuesday 12:00 ET
+for (const [label, time, session] of [
+  ["Monday overnight", "2026-12-14T07:00:00Z", "closed"],
+  ["Tuesday regular trading", "2026-12-15T17:00:00Z", "regular"],
+  ["Wednesday pre-market", "2026-12-16T12:00:00Z", "pre-market"],
+  ["Thursday after-hours", "2026-12-17T22:00:00Z", "after-hours"],
+  ["Friday regular open", "2026-12-18T14:30:00Z", "regular"],
+  ["Saturday", "2026-12-12T17:00:00Z", "closed"],
+  ["Sunday", "2026-12-13T17:00:00Z", "closed"],
+  ["Christmas holiday", "2026-12-25T17:00:00Z", "closed"],
+  ["summer regular trading", "2026-07-14T16:00:00Z", "regular"],
+] as const) {
+  test(`research and Base entry remain available during ${label}`, async () => {
+    const { config, store, cleanup } = setup({ CLOCK_OVERRIDE: time });
+    try {
+      const base = replay(config, config.replayFile!);
+      const getter: Getter = async (url, init) => {
+        const result = await base(url, init);
+        if (!url.includes("/reference/news?ticker=NVDA")) return result;
+        const body = await result.response.json() as { results: Array<Record<string, unknown>> };
+        // A sufficient news-only catalyst must work even when earnings are not polled on weekends.
+        body.results[1]!.title = "SAMPLE: NVIDIA raises guidance on strong demand";
+        return { ...result, response: new Response(JSON.stringify(body), { status: 200 }) };
+      };
+      const outcome = await runCycle(deps(config, store, fakeClients(prices(), config.clockOverride!), getter));
+      assert.equal(outcome.view.clock.session, session);
+      assert.equal(outcome.summary.usEquitiesOpen, session === "regular");
+      assert.equal(outcome.summary.errors, 0);
+      assert.equal(outcome.summary.researched, true);
+      assert.equal(outcome.summary.decisions, 4);
+      assert.equal(outcome.summary.entries, 1);
+      const buy = store.list({ types: ["trade"] }).find((event) => event.payload.side === "buy");
+      assert.equal(buy?.payload.ticker, "NVDAc");
+      assert.equal(buy?.payload.simulated, true);
+    } finally {
+      cleanup();
+    }
+  });
+}
+
+test("research can still be explicitly disabled during regular US trading", async () => {
+  const { config, store, cleanup } = setup({ CLOCK_OVERRIDE: "2026-12-15T17:00:00Z" });
   try {
-    let requests = 0;
-    const counting: Getter = async (url) => {
-      requests += 1;
-      return { response: new Response("{}", { status: 200 }), payment: null };
-    };
-    const outcome = await runCycle(deps(config, store, fakeClients(prices()), counting));
-    assert.equal(outcome.summary.usEquitiesOpen, true);
+    const getter: Getter = async () => { throw new Error("research must not fetch"); };
+    const outcome = await runCycle(deps(config, store, fakeClients(prices()), getter), { research: false });
+    assert.equal(outcome.summary.errors, 0);
     assert.equal(outcome.summary.researched, false);
-    assert.equal(requests, 0);
+    assert.equal(outcome.summary.decisions, 0);
+    assert.equal(outcome.summary.entries, 0);
   } finally {
     cleanup();
   }
 });
+
+for (const minutes of [0, 30]) {
+  test(`pre-open exit is ${minutes === 0 ? "disabled by default" : "available when explicitly configured"}`, async () => {
+    const { config, store, cleanup } = setup({
+      CLOCK_OVERRIDE: "2026-12-15T13:30:00Z", // Tuesday 08:30 ET
+      ...(minutes > 0 ? { CLOSE_BEFORE_OPEN_MINUTES: String(minutes) } : {}),
+    });
+    try {
+      assert.equal(config.limits.closeBeforeOpenMinutes, minutes);
+      store.append("trade", {
+        ticker: "NVDAc", side: "buy", qty: 0.02, priceUsd: 126.24,
+        valueUsd: 0.02 * 126.24, simulated: true, reason: "entry",
+      }, null, config.clockOverride!);
+      config.clockOverride = new Date("2026-12-15T14:10:00Z"); // 09:10 ET
+      const clients = fakeClients(prices(), config.clockOverride);
+      const second = await runCycle(deps(config, store, clients, null), { research: false });
+      assert.equal(second.summary.errors, 0);
+      assert.equal(second.summary.exits, minutes === 0 ? 0 : 1);
+      assert.equal(deriveState(store.list()).simulatedPositions.length, minutes === 0 ? 1 : 0);
+      if (minutes > 0) {
+        const sell = store.list({ types: ["trade"] }).find((event) => event.payload.side === "sell");
+        assert.equal(sell?.payload.reason, "before_us_open");
+      }
+    } finally {
+      cleanup();
+    }
+  });
+}
 
 test("without any data source the cycle still runs and says so", async () => {
   const { config, store, cleanup } = setup({ REPLAY_FILE: "" });

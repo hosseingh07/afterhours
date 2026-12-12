@@ -1,6 +1,6 @@
 # AfterHours
 
-An autonomous agent with a public wallet on **Base**. It pays for its own research with **x402** micropayments in USDC, trades Coinbase **tokenized stocks** while US equity markets are closed, and publishes every payment, decision, block and trade on a public dashboard.
+An autonomous agent with a public wallet on **Base**. It pays for its own research with **x402** micropayments in USDC, trades Coinbase **tokenized stocks** 24/7, including while US equity markets are closed, and publishes every payment, decision, block and trade on a public dashboard.
 
 The reasoning model never signs or sends anything. It only returns one structured decision; deterministic risk code decides whether anything happens.
 
@@ -12,7 +12,7 @@ The reasoning model never signs or sends anything. It only returns one structure
 ## How one cycle works
 
 ```
-prices + balances ──▶ exit management ──▶ research (paid, only while US equities are closed)
+prices + balances ──▶ exit management ──▶ research (paid, available 24/7)
                                               │  news $0.01 · earnings $0.02 · reference price $0.01
                                               ▼
                                    decision  { ticker, direction, confidence, rationale }
@@ -25,10 +25,10 @@ prices + balances ──▶ exit management ──▶ research (paid, only while
                           logged                          quote → slippage guard → hard minimum
 ```
 
-- **Research** only runs when the US market is closed and not in pre-market. News is polled every 20 minutes, earnings hourly, the reference price when a session ends.
+- **Research and entries** are available 24/7, during regular US trading, pre-market, evenings, weekends and holidays. The US market clock provides context, not an entry restriction. News is polled every 20 minutes, earnings hourly on weekdays, and completed-session reference prices when stale or on the configured after-hours interval. Trades still require fresh evidence, research budget and all risk checks to pass.
 - **Decision.** Every decision is logged, including "no trade", with the evidence, the paid sources behind it and the engine that produced it.
-- **Risk gate.** Kill switch, market-open, whitelist, confidence, size, daily spend, exposure, one position per ticker, wallet balance, daily loss, NAV sanity, spread, chase limit.
-- **Exits.** Stop loss, take profit, maximum holding time, and always closed before the next US regular open.
+- **Risk gate.** Kill switch, whitelist, confidence, size, daily spend, exposure, one position per ticker, wallet balance, daily loss, NAV sanity, spread, chase limit.
+- **Exits.** Stop loss, take profit and maximum holding time apply in every session. Closing before the next US regular open is optional and disabled by default; set `CLOSE_BEFORE_OPEN_MINUTES` above zero to enable it. Existing environment overrides remain in effect. Exits can be deferred when execution guards reject a quote.
 - **Kill switch.** `pnpm agent kill` stops every payment and transaction on the next cycle.
 
 ## Repository
@@ -85,7 +85,7 @@ pnpm agent terms            # read-only: shows what each paid data source costs
 | `MAX_CHASE_PCT` (token already above its reference price) | 1.5 |
 | `MIN_CONFIDENCE` | 0.7 |
 | `STOP_LOSS_PCT` / `TAKE_PROFIT_PCT` / `MAX_HOLD_HOURS` | 3 / 4 / 10 |
-| `CLOSE_BEFORE_OPEN_MINUTES` | 30 |
+| `CLOSE_BEFORE_OPEN_MINUTES` (optional pre-open exit; 0 disables) | 0 |
 | `DAILY_LOSS_LIMIT_USD` | 5 |
 | `MAX_X402_DAILY_USD` / `MAX_X402_PER_REQUEST_USD` | 3 / 0.05 |
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import test from "node:test";
-import { createOpenAiAnalyzer, createRulesAnalyzer, extractJson, parseDecision, type AnalysisContext } from "../src/analyzer.ts";
+import { buildPrompt, createOpenAiAnalyzer, createRulesAnalyzer, extractJson, parseDecision, type AnalysisContext } from "../src/analyzer.ts";
 import { marketClock } from "../src/time.ts";
 
 const context: AnalysisContext = {
@@ -66,10 +66,15 @@ test("parseDecision rejects anything that is not a safe decision", () => {
 });
 
 test("the prompt asks for strict JSON and carries the evidence", () => {
-  const text = JSON.stringify(context);
-  const rules = createRulesAnalyzer();
-  assert.ok(rules.name);
-  assert.ok(text.includes("NVDAc"));
+  const now = new Date("2026-12-15T17:00:00Z");
+  const { system, user } = buildPrompt({ ...context, now, clock: marketClock(now) });
+  assert.match(system, /24 hours a day, seven days a week/);
+  assert.match(system, /not a restriction on entering a trade/);
+  assert.match(system, /Return only JSON/);
+  const evidence = JSON.parse(user);
+  assert.equal(evidence.ticker, "NVDAc");
+  assert.equal(evidence.usMarket, "regular session open");
+  assert.equal(evidence.recentNews[0].title, context.news[0]!.title);
 });
 
 test("the rules engine is conservative: no evidence means no trade", async () => {

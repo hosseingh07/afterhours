@@ -8,11 +8,11 @@ AfterHours
 
 **One-line description**
 
-An autonomous agent on Base that pays for its own stock research with x402 and trades tokenized stocks while US markets are closed, publishing every payment, decision and trade.
+An autonomous agent on Base that pays for its own stock research with x402 and trades tokenized stocks 24/7, including while US markets are closed, publishing every payment, decision and trade.
 
 **What it does**
 
-Each cycle the agent reads tokenized-stock prices and NAV from the chain, manages open positions, and, only while US equities are closed, buys news and earnings through x402 (about $0.01–0.02 per request in USDC). A reasoning step turns the evidence into one structured decision: ticker, direction, confidence, rationale. A deterministic risk gate in code decides whether anything is executed: per-trade and daily limits, exposure cap, slippage and price-impact guard, chase limit, kill switch. Approved decisions are swapped on Uniswap v3 with a hard minimum output. Positions are closed by stop loss, take profit, time, or before the next US open.
+Each cycle the agent reads tokenized-stock prices and NAV from the chain, manages open positions, and buys news and earnings through x402 (about $0.01–0.02 per request in USDC). Research and entries are available 24/7, subject to polling intervals, data availability and budget; the US equity session does not block trading. A reasoning step turns the evidence into one structured decision: ticker, direction, confidence, rationale. A deterministic risk gate in code decides whether anything is executed: per-trade and daily limits, exposure cap, slippage and price-impact guard, chase limit, kill switch. Approved decisions are swapped on Uniswap v3 with a hard minimum output. Positions are closed by stop loss, take profit or time; a pre-open exit is optional and disabled by default.
 
 **Why x402**
 

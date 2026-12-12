@@ -21,6 +21,7 @@ export interface RiskMarket {
 
 export interface RiskInput {
   killed: boolean;
+  /** Market context only: Base entries are available in every US equity session. */
   usEquitiesOpen: boolean;
   universe: readonly string[];
   ticker: string;
@@ -65,9 +66,6 @@ export function evaluateRisk(input: RiskInput): RiskVerdict {
 
   if (input.killed) return fail("kill_switch", "the kill switch is on: the agent does not transact", "kill switch active");
   pass("kill_switch", "kill switch off");
-
-  if (input.usEquitiesOpen) return fail("us_market_open", "entries are only allowed while US equities are closed", "regular session open");
-  pass("us_market_open", "US equities closed");
 
   if (!input.universe.includes(input.ticker)) return fail("ticker_not_whitelisted", `${input.ticker} is not in the agent's universe`, input.ticker);
   pass("ticker_not_whitelisted", input.ticker);
