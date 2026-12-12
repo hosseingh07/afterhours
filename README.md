@@ -97,6 +97,7 @@ pnpm agent wallet          # address, Builder Code, USDC and ETH balances, mode
 pnpm agent once            # one cycle
 pnpm agent once --force    # one cycle, fetch every source now (for demos)
 pnpm agent loop            # forever, one cycle every POLL_SECONDS (default 600)
+pnpm agent stop            # end a loop running in another terminal or in the background
 pnpm agent status          # positions, P&L, spend, counters
 pnpm agent kill            # stop switch on  (pnpm agent resume to continue)
 pnpm dev                   # dashboard at http://localhost:5173
@@ -160,7 +161,7 @@ Import the repository and deploy with the detected Vite settings. Vercel builds 
 | Builder Code suffix | Test decodes a signed transaction offline and checks the suffix follows the calldata |
 | x402 payment | Tests against a local x402 v2 server with the official SDK: sign, retry, settle, budget refusal before signing, refusal of other networks/assets/schemes |
 | Paid endpoints | `pnpm agent terms` shows live 402 prices: Massive $0.01, Financial Datasets $0.02 |
-| Risk gate, P&L, market clock, calendar, budget windows | 69 unit tests |
+| Risk gate, P&L, market clock, calendar, budget windows | 70 unit tests |
 | Publishing | Test against a local bare remote |
 
 A real payment and a real swap can only be proven with funds. After the first live cycle they are on the dashboard feed with transaction hashes.

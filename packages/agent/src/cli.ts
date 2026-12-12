@@ -7,6 +7,7 @@ import { probePaymentTerms } from "@afterhours/x402";
 import { AGENT_VERSION, ConfigError, loadConfig, loadEnvFile, type Config } from "./config.ts";
 import { MIN_ETH_FOR_GAS } from "./executor.ts";
 import { publishSite, runLoop, runOnce } from "./loop.ts";
+import { stopOtherLoop } from "./lock.ts";
 import { createRuntime } from "./runtime.ts";
 import { FD_EARNINGS_URL, FD_NEWS_URL, MASSIVE_NEWS_URL } from "./sources.ts";
 import { marketClock, sessionLabel } from "./time.ts";
@@ -40,6 +41,7 @@ AfterHours agent ${AGENT_VERSION}
       --analyze-back <minutes>    Analyse items up to N minutes old, even if already seen
       --no-research               Prices and exit management only (no paid requests)
   pnpm agent loop                Run forever, one cycle every POLL_SECONDS
+  pnpm agent stop                End a loop running in another terminal or in the background
   pnpm agent status              Positions, P&L, spend and counters
   pnpm agent kill | resume       Turn the kill switch on / off
   pnpm agent publish-site        Push the built site + data to the Pages branch
@@ -172,6 +174,12 @@ async function main(): Promise<void> {
       } finally {
         runtime.store.close();
       }
+      return;
+    }
+
+    case "stop": {
+      const { stopped, pid } = stopOtherLoop(path.join(config.dataDir, "agent.lock"));
+      console.log(stopped ? `Stop signal sent to the running loop (pid ${pid}).` : "No agent loop is running.");
       return;
     }
 

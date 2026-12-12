@@ -48,6 +48,24 @@ export function acquireLock(file: string): () => void {
   throw new Error("could not acquire the agent lock");
 }
 
+/**
+ * Ends a loop that was started elsewhere: another terminal, or detached in the background.
+ * Windows terminates the process at once, so run it between cycles, when nothing is in flight.
+ */
+export function stopOtherLoop(file: string): { stopped: boolean; pid: number | null } {
+  const existing = readLock(file);
+  if (!existing || existing.pid === process.pid || !isAlive(existing.pid)) {
+    try {
+      fs.unlinkSync(file);
+    } catch {
+      // Nothing to clean up.
+    }
+    return { stopped: false, pid: null };
+  }
+  process.kill(existing.pid, "SIGTERM");
+  return { stopped: true, pid: existing.pid };
+}
+
 function readLock(file: string): LockInfo | null {
   try {
     const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<LockInfo>;
